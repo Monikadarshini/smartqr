@@ -558,6 +558,9 @@
                 <div class="stats-grid" id="statsGrid">
                     <!-- Stats will be populated by JS -->
                 </div>
+                <div id="performanceSummary" class="form-section" style="margin-bottom: 1.5rem; color: #94A3B8;">
+                    <!-- Performance summary will be shown here -->
+                </div>
 
                 <div class="form-section">
                     <h3>Recent Admin Activities</h3>
@@ -1060,14 +1063,21 @@
     </div>
 
     <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-service.js"></script>
     <script src="js/mock-db.js"></script>
+    <script src="js/data-service.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/permission-service.js"></script>
     <script src="js/admin-service.js"></script>
     <script src="js/events-service.js"></script>
     <script>
         // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', async function() {
+            performance.mark('admin-init-start');
+
             // Check if user is admin
             const user = Auth.getCurrentUser();
             if (!user || user.role !== 'admin') {
@@ -1086,13 +1096,20 @@
             }
 
             // Load initial data
-            loadDashboard();
-            loadUsers();
-            loadClasses();
-            loadEvents();
-            loadLogs();
-            loadClassesList();
-            loadFacultyList();
+            await Promise.all([
+                loadDashboard(),
+                loadUsers(),
+                loadClasses(),
+                loadEvents(),
+                loadLogs(),
+                loadClassesList(),
+                loadFacultyList()
+            ]);
+
+            performance.mark('admin-init-end');
+            performance.measure('admin-init', 'admin-init-start', 'admin-init-end');
+            const measure = performance.getEntriesByName('admin-init')[0];
+            showPerformanceMetrics(measure ? measure.duration : 0);
 
             // Setup navigation
             setupNavigation();
@@ -1107,6 +1124,18 @@
                 }
             });
         });
+
+        function showPerformanceMetrics(durationMs) {
+            const performanceSummary = document.getElementById('performanceSummary');
+            if (!performanceSummary) return;
+            performanceSummary.innerHTML = `
+                <div style="padding: 1rem; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.16); border-radius: 0.75rem;">
+                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; color: #fff;">App initialization performance</div>
+                    <div style="font-size: 0.9rem; color: #CBD5E1;">Loaded dashboard, users, classes, events, logs and UI state in <strong>${durationMs.toFixed(0)} ms</strong>.</div>
+                    <div style="font-size: 0.8rem; opacity: 0.8; margin-top: 0.25rem;">This measures the time from page ready to data render completion.</div>
+                </div>
+            `;
+        }
 
         // Navigation Setup
         function setupNavigation() {
@@ -1143,8 +1172,8 @@
         }
 
         // Dashboard
-        function loadDashboard() {
-            const stats = AdminService.getDashboardStats();
+        async function loadDashboard() {
+            const stats = await AdminService.getDashboardStats() || {};
             const html = `
                 <div class="stat-card">
                     <div class="stat-card-label">Total Users</div>
@@ -1174,8 +1203,9 @@
             document.getElementById('statsGrid').innerHTML = html;
 
             // Load recent logs
-            const logs = AdminService.getAdminLogs(5);
-            let logsHtml = logs.map(log => `
+            const logs = (await AdminService.getAdminLogs(5)) || [];
+            const logsArray = Array.isArray(logs) ? logs : Object.values(logs || {});
+            let logsHtml = logsArray.map(log => `
                 <tr>
                     <td>${log.adminId}</td>
                     <td>${log.action}</td>
@@ -1188,8 +1218,9 @@
         }
 
         // Users Management
-        function loadUsers() {
-            const users = AdminService.getUsers();
+        async function loadUsers() {
+            const usersData = await AdminService.getUsers() || [];
+            const users = Array.isArray(usersData) ? usersData : Object.values(usersData);
             let html = '';
             if (users.length === 0) {
                 html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No users found</td></tr>';
@@ -1215,14 +1246,17 @@
         }
 
         // Classes Management
-        function loadClasses() {
-            const classes = AdminService.getClasses();
+        async function loadClasses() {
+            const classesData = await AdminService.getClasses() || [];
+            const classes = Array.isArray(classesData) ? classesData : Object.values(classesData);
+            const facultyData = await AdminService.getUsersByRole('faculty') || [];
+            const facultyUsers = Array.isArray(facultyData) ? facultyData : Object.values(facultyData);
             let html = '';
             if (classes.length === 0) {
                 html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No classes found</td></tr>';
             } else {
                 html = classes.map(cls => {
-                    const faculty = MockDB.getUserById(cls.facultyId);
+                    const faculty = facultyUsers.find(f => f.id === cls.facultyId);
                     return `
                         <tr>
                             <td>${cls.id}</td>
@@ -1242,8 +1276,9 @@
         }
 
         // Events Management
-        function loadEvents() {
-            const events = EventsService.getEvents();
+        async function loadEvents() {
+            const eventsData = await EventsService.getEvents() || [];
+            const events = Array.isArray(eventsData) ? eventsData : Object.values(eventsData);
             let html = '';
             if (events.length === 0) {
                 html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No events found</td></tr>';
@@ -1266,8 +1301,9 @@
         }
 
         // Logs
-        function loadLogs() {
-            const logs = AdminService.getAdminLogs();
+        async function loadLogs() {
+            const logsData = await AdminService.getAdminLogs() || [];
+            const logs = Array.isArray(logsData) ? logsData : Object.values(logsData);
             let html = '';
             if (logs.length === 0) {
                 html = '<tr><td colspan="5" style="text-align: center; color: #94A3B8;">No logs available</td></tr>';
@@ -1288,15 +1324,17 @@
             document.getElementById('allLogsBody').innerHTML = html;
         }
 
-        function loadClassesList() {
-            const classes = AdminService.getClasses();
+        async function loadClassesList() {
+            const classesData = await AdminService.getClasses() || [];
+            const classes = Array.isArray(classesData) ? classesData : Object.values(classesData);
             const select = document.getElementById('filterClass');
             select.innerHTML = '<option value="">All Classes</option>' + 
                 classes.map(cls => `<option value="${cls.id}">${cls.name}</option>`).join('');
         }
 
-        function loadFacultyList() {
-            const faculty = AdminService.getUsersByRole('faculty');
+        async function loadFacultyList() {
+            const facultyData = await AdminService.getUsersByRole('faculty') || [];
+            const faculty = Array.isArray(facultyData) ? facultyData : Object.values(facultyData);
             const select = document.getElementById('newClassFaculty');
             select.innerHTML = faculty.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
         }
@@ -1315,7 +1353,7 @@
             document.getElementById('addUserModal').querySelector('form').reset();
         }
 
-        function submitAddUser(event) {
+        async function submitAddUser(event) {
             event.preventDefault();
             const user = {
                 id: document.getElementById('newUserId').value,
@@ -1330,12 +1368,12 @@
                 user.adminLevel = document.getElementById('newUserAdminLevel').value;
             }
 
-            const result = AdminService.createUser(user);
+            const result = await AdminService.createUser(user);
             if (result.success) {
                 alert('User created successfully!');
                 closeAddUserModal();
-                loadUsers();
-                loadFacultyList();
+                await loadUsers();
+                await loadFacultyList();
             } else {
                 alert('Error: ' + result.message);
             }
@@ -1354,7 +1392,7 @@
             document.getElementById('addClassModal').querySelector('form').reset();
         }
 
-        function submitAddClass(event) {
+        async function submitAddClass(event) {
             event.preventDefault();
             const classData = {
                 id: document.getElementById('newClassId').value,
@@ -1367,12 +1405,12 @@
                 lng: -122.4194
             };
 
-            const result = AdminService.createClass(classData);
+            const result = await AdminService.createClass(classData);
             if (result.success) {
                 alert('Class created successfully!');
                 closeAddClassModal();
-                loadClasses();
-                loadClassesList();
+                await loadClasses();
+                await loadClassesList();
             } else {
                 alert('Error: ' + result.message);
             }
@@ -1391,7 +1429,7 @@
             document.getElementById('addEventModal').querySelector('form').reset();
         }
 
-        function submitAddEvent(event) {
+        async function submitAddEvent(event) {
             event.preventDefault();
             const eventData = {
                 title: document.getElementById('newEventTitle').value,
@@ -1404,19 +1442,19 @@
                 registrations: []
             };
 
-            const result = AdminService.createEvent(eventData);
+            const result = await AdminService.createEvent(eventData);
             if (result.success) {
                 alert('Event created successfully!');
                 closeAddEventModal();
-                loadEvents();
-                loadDashboard();
+                await loadEvents();
+                await loadDashboard();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
         // Attendance Report
-        function generateAttendanceReport() {
+        async function generateAttendanceReport() {
             const classId = document.getElementById('filterClass').value;
             const startDate = document.getElementById('filterStartDate').value;
             const endDate = document.getElementById('filterEndDate').value;
@@ -1426,9 +1464,9 @@
             if (startDate) filters.startDate = startDate;
             if (endDate) filters.endDate = endDate;
 
-            const report = AdminService.getAttendanceReport(filters);
+            const report = await AdminService.getAttendanceReport(filters) || { data: [] };
             let html = '';
-            if (report.data.length === 0) {
+            if (!report || report.data.length === 0) {
                 html = '<tr><td colspan="5" style="text-align: center; color: #94A3B8;">No attendance records found</td></tr>';
             } else {
                 html = report.data.map(record => {
@@ -1448,12 +1486,12 @@
         }
 
         // Edit User
-        function editUser(userId) {
+        async function editUser(userId) {
             if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'users', 'update')) {
                 alert('You do not have permission to edit users');
                 return;
             }
-            const user = MockDB.getUserById(userId);
+            const user = await DataService.getUserById(userId);
             if (!user) { alert('User not found'); return; }
 
             document.getElementById('editUserId').value = user.id;
@@ -1482,7 +1520,7 @@
             document.getElementById('editUserModal').classList.remove('show');
         }
 
-        function submitEditUser(event) {
+        async function submitEditUser(event) {
             event.preventDefault();
             const userId = document.getElementById('editUserId').value;
             const role = document.getElementById('editUserRole').value;
@@ -1498,50 +1536,50 @@
                 updates.adminLevel = null;
             }
 
-            const result = AdminService.updateUser(userId, updates);
+            const result = await AdminService.updateUser(userId, updates);
             if (result.success) {
                 alert('User updated successfully!');
                 closeEditUserModal();
-                loadUsers();
-                loadFacultyList();
+                await loadUsers();
+                await loadFacultyList();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function suspendUser(userId) {
+        async function suspendUser(userId) {
             if (confirm('Are you sure you want to suspend this user?')) {
-                const result = AdminService.suspendUser(userId);
+                const result = await AdminService.suspendUser(userId);
                 if (result.success) {
                     alert('User suspended successfully!');
-                    loadUsers();
+                    await loadUsers();
                 } else {
                     alert('Error: ' + result.message);
                 }
             }
         }
 
-        function activateUser(userId) {
-            const result = AdminService.activateUser(userId);
+        async function activateUser(userId) {
+            const result = await AdminService.activateUser(userId);
             if (result.success) {
                 alert('User activated successfully!');
-                loadUsers();
+                await loadUsers();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
         // Edit Class
-        function editClass(classId) {
+        async function editClass(classId) {
             if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'classes', 'update')) {
                 alert('You do not have permission to edit classes');
                 return;
             }
-            const cls = MockDB.getClassById(classId);
+            const cls = await DataService.getClassById(classId);
             if (!cls) { alert('Class not found'); return; }
 
-            // Populate faculty dropdown
-            const faculty = AdminService.getUsersByRole('faculty');
+            const facultyData = await AdminService.getUsersByRole('faculty') || [];
+            const faculty = Array.isArray(facultyData) ? facultyData : Object.values(facultyData);
             const facultySelect = document.getElementById('editClassFaculty');
             facultySelect.innerHTML = faculty.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
 
@@ -1558,7 +1596,7 @@
             document.getElementById('editClassModal').classList.remove('show');
         }
 
-        function submitEditClass(event) {
+        async function submitEditClass(event) {
             event.preventDefault();
             const classId = document.getElementById('editClassId').value;
             const updates = {
@@ -1568,23 +1606,23 @@
                 facultyId: document.getElementById('editClassFaculty').value
             };
 
-            const result = AdminService.updateClass(classId, updates);
+            const result = await AdminService.updateClass(classId, updates);
             if (result.success) {
                 alert('Class updated successfully!');
                 closeEditClassModal();
-                loadClasses();
+                await loadClasses();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function deleteClass(classId) {
+        async function deleteClass(classId) {
             if (confirm('Are you sure you want to delete this class?')) {
-                const result = AdminService.deleteClass(classId);
+                const result = await AdminService.deleteClass(classId);
                 if (result.success) {
                     alert('Class deleted successfully!');
-                    loadClasses();
-                    loadClassesList();
+                    await loadClasses();
+                    await loadClassesList();
                 } else {
                     alert('Error: ' + result.message);
                 }
@@ -1592,12 +1630,12 @@
         }
 
         // Edit Event
-        function editEvent(eventId) {
+        async function editEvent(eventId) {
             if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'events', 'update')) {
                 alert('You do not have permission to edit events');
                 return;
             }
-            const event = MockDB.getEventById(eventId);
+            const event = await DataService.getEventById(eventId);
             if (!event) { alert('Event not found'); return; }
 
             document.getElementById('editEventId').value = event.id;
@@ -1616,7 +1654,7 @@
             document.getElementById('editEventModal').classList.remove('show');
         }
 
-        function submitEditEvent(event) {
+        async function submitEditEvent(event) {
             event.preventDefault();
             const eventId = document.getElementById('editEventId').value;
             const capacityVal = document.getElementById('editEventCapacity').value;
@@ -1630,24 +1668,24 @@
                 capacity: capacityVal ? parseInt(capacityVal) : null
             };
 
-            const result = AdminService.updateEvent(eventId, updates);
+            const result = await AdminService.updateEvent(eventId, updates);
             if (result.success) {
                 alert('Event updated successfully!');
                 closeEditEventModal();
-                loadEvents();
-                loadDashboard();
+                await loadEvents();
+                await loadDashboard();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function deleteEvent(eventId) {
+        async function deleteEvent(eventId) {
             if (confirm('Are you sure you want to delete this event?')) {
-                const result = AdminService.deleteEvent(eventId);
+                const result = await AdminService.deleteEvent(eventId);
                 if (result.success) {
                     alert('Event deleted successfully!');
-                    loadEvents();
-                    loadDashboard();
+                    await loadEvents();
+                    await loadDashboard();
                 } else {
                     alert('Error: ' + result.message);
                 }
@@ -1662,13 +1700,19 @@
             alert('Settings saved successfully!');
         }
 
-        function exportData() {
+        async function exportData() {
+            const usersData = await DataService.getUsers() || [];
+            const classesData = await DataService.getClasses() || [];
+            const attendanceData = await DataService.getAttendance() || [];
+            const eventsData = await DataService.getEvents() || [];
+            const logsData = await DataService.getAdminLogs() || [];
+            
             const data = {
-                users: MockDB.getUsers(),
-                classes: MockDB.getClasses(),
-                attendance: MockDB.getAttendance(),
-                events: MockDB.getEvents(),
-                logs: MockDB.getAdminLogs()
+                users: Array.isArray(usersData) ? usersData : Object.values(usersData),
+                classes: Array.isArray(classesData) ? classesData : Object.values(classesData),
+                attendance: Array.isArray(attendanceData) ? attendanceData : Object.values(attendanceData),
+                events: Array.isArray(eventsData) ? eventsData : Object.values(eventsData),
+                logs: Array.isArray(logsData) ? logsData : Object.values(logsData)
             };
             const json = JSON.stringify(data, null, 2);
             const blob = new Blob([json], { type: 'application/json' });

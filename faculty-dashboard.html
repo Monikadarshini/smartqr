@@ -307,7 +307,12 @@
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-service.js"></script>
     <script src="js/mock-db.js"></script>
+    <script src="js/data-service.js"></script>
     <script src="js/qr-service.js"></script>
     <script src="js/events-service.js"></script>
     <script src="js/auth.js"></script>
@@ -361,15 +366,19 @@
         navEvents.addEventListener('click',    () => switchView('events'));
         document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
 
-        // ── Populate Classes ──
-        const classSelect   = document.getElementById('classSelect');
-        const facultyClasses = MockDB.getClasses().filter(c => c.facultyId === user.id);
-        facultyClasses.forEach(c => {
-            const opt = document.createElement('option');
-            opt.value = c.id;
-            opt.textContent = c.name;
-            classSelect.appendChild(opt);
-        });
+        async function populateFacultyClasses() {
+            const classSelect = document.getElementById('classSelect');
+            const allClasses = await DataService.getClasses();
+            const facultyClasses = allClasses.filter(c => c.facultyId === user.id);
+            facultyClasses.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                classSelect.appendChild(opt);
+            });
+        }
+
+        populateFacultyClasses();
 
         // ── QR Generation ──
         let qrInterval, timerInterval, qrcodeObj = null;

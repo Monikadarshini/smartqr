@@ -321,7 +321,12 @@
 
     <!-- Scripts -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-service.js"></script>
     <script src="js/mock-db.js"></script>
+    <script src="js/data-service.js"></script>
     <script src="js/qr-service.js"></script>
     <script src="js/geo-service.js"></script>
     <script src="js/email-service.js"></script>
@@ -342,7 +347,7 @@
         const eventsView  = document.getElementById('eventsView');
         const pageTitle   = document.getElementById('pageTitle');
 
-        function switchView(view) {
+        async function switchView(view) {
             [navScan, navHistory, navEvents].forEach(n => n.classList.remove('active'));
             [scanView, historyView, eventsView].forEach(s => s.style.display = 'none');
 
@@ -354,13 +359,13 @@
                 navHistory.classList.add('active');
                 historyView.style.display = 'block';
                 pageTitle.textContent = 'Attendance History';
-                loadHistory();
+                await loadHistory();
             } else if (view === 'events') {
                 navEvents.classList.add('active');
                 eventsView.style.display = 'block';
                 pageTitle.textContent = 'Events';
-                loadStudentEvents('');
-                loadMyRegistrations();
+                await loadStudentEvents('');
+                await loadMyRegistrations();
             }
         }
 
@@ -394,8 +399,9 @@
             }
 
             const payloadData = qrResult.data;
-            const classInfo   = MockDB.getClasses().find(c => c.id === payloadData.classId);
-            alertBox.textContent = `QR Valid. Checking location for ${classInfo.name}...`;
+            const classes = await DataService.getClasses();
+            const classInfo = classes.find(c => c.id === payloadData.classId);
+            alertBox.textContent = `QR Valid. Checking location for ${classInfo ? classInfo.name : payloadData.classId}...`;
 
             const geoResult = await GeoService.verifyLocation(payloadData.lat, payloadData.lng, 50);
             if (!geoResult.valid) {
@@ -405,11 +411,14 @@
             }
 
             const record = {
-                studentId: user.id, classId: payloadData.classId,
-                timestamp: new Date().toISOString(), status: 'Present', locationValid: true
+                studentId: user.id,
+                classId: payloadData.classId,
+                timestamp: new Date().toISOString(),
+                status: 'Present',
+                locationValid: true
             };
 
-            const dbResult = MockDB.addAttendanceRecord(record);
+            const dbResult = await DataService.addAttendanceRecord(record);
             if (dbResult.success) {
                 alertBox.className   = 'alert alert-success';
                 alertBox.textContent = dbResult.message;
@@ -443,9 +452,10 @@
         });
 
         // ── Attendance History ──
-        function loadHistory() {
-            const records = MockDB.getAttendance().filter(a => a.studentId === user.id);
-            const classes = MockDB.getClasses();
+        async function loadHistory() {
+            const allRecords = await DataService.getAttendance();
+            const records = allRecords.filter(a => a.studentId === user.id);
+            const classes = await DataService.getClasses();
             document.getElementById('classesAttended').textContent = records.length;
             const overall = records.length > 0 ? Math.min(100, (records.length / 10) * 100) : 0;
             document.getElementById('overallAttendance').textContent = `${overall.toFixed(0)}%`;
@@ -478,22 +488,21 @@
 
         let currentTypeFilter = '';
 
-        function setStudentTypeFilter(type) {
+        async function setStudentTypeFilter(type) {
             currentTypeFilter = type;
-            // Update chip styles
             document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
             const activeChipId = type ? `chip-${type}` : 'chip-all';
             const activeChip = document.getElementById(activeChipId);
             if (activeChip) activeChip.classList.add('active');
-            loadStudentEvents(type);
+            await loadStudentEvents(type);
         }
 
-        function loadStudentEvents(typeFilter) {
+        async function loadStudentEvents(typeFilter) {
             const now    = new Date();
             const filters = { startDate: now.toISOString().split('T')[0] };
             if (typeFilter) filters.type = typeFilter;
 
-            const events = EventsService.getEvents(filters).slice(0, 12);
+            const events = (await EventsService.getEvents(filters)).slice(0, 12);
             const grid   = document.getElementById('studentEventsGrid');
 
             if (events.length === 0) {
@@ -510,7 +519,7 @@
         function buildStudentEventCard(event) {
             const tc       = TYPE_CONFIG[event.type] || TYPE_CONFIG.lecture;
             const isFull   = event.capacity && event.registrations.length >= event.capacity;
-            const isReg    = EventsService.isUserRegistered(event.id, user.id);
+            const isReg    = (event.registrations || []).some(r => r.userId === user.id);
             const regCount = event.registrations.length;
             const capPct   = event.capacity ? Math.round((regCount / event.capacity) * 100) : 0;
             const statusCls = isReg ? 'status-registered' : (isFull ? 'status-full' : 'status-open');
@@ -544,29 +553,29 @@
             </div>`;
         }
 
-        function studentRegister(eventId) {
-            const result = EventsService.registerForEvent(eventId);
+        async function studentRegister(eventId) {
+            const result = await EventsService.registerForEvent(eventId);
             if (result.success) {
-                loadStudentEvents(currentTypeFilter);
-                loadMyRegistrations();
+                await loadStudentEvents(currentTypeFilter);
+                await loadMyRegistrations();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function studentUnregister(eventId) {
+        async function studentUnregister(eventId) {
             if (!confirm('Unregister from this event?')) return;
-            const result = EventsService.unregisterFromEvent(eventId);
+            const result = await EventsService.unregisterFromEvent(eventId);
             if (result.success) {
-                loadStudentEvents(currentTypeFilter);
-                loadMyRegistrations();
+                await loadStudentEvents(currentTypeFilter);
+                await loadMyRegistrations();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function loadMyRegistrations() {
-            const myEvents = EventsService.getUserRegistrations(user.id);
+        async function loadMyRegistrations() {
+            const myEvents = await EventsService.getUserRegistrations(user.id);
             document.getElementById('myRegCountBadge').textContent = myEvents.length;
             const list = document.getElementById('myRegsList');
 

@@ -771,7 +771,12 @@
         </div>
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-service.js"></script>
     <script src="js/mock-db.js"></script>
+    <script src="js/data-service.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/events-service.js"></script>
     <script>
@@ -786,18 +791,18 @@
         let calMonth = new Date();
         let selectedDate = null;
 
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', async function () {
             const currentUser = Auth.getCurrentUser();
             if (currentUser) {
                 document.getElementById('myRegsPanel').style.display = 'block';
-                loadMyRegistrations();
+                await loadMyRegistrations();
             }
-            renderCalendar();
-            applyFilters();
+            await renderCalendar();
+            await applyFilters();
         });
 
         /* ── Calendar ── */
-        function renderCalendar() {
+        async function renderCalendar() {
             const year = calMonth.getFullYear();
             const month = calMonth.getMonth();
             const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -805,7 +810,7 @@
 
             const firstDay  = new Date(year, month, 1).getDay();
             const totalDays = new Date(year, month + 1, 0).getDate();
-            const events    = MockDB.getEvents();
+            const events    = await DataService.getEvents();
             const today     = new Date();
 
             let html = '<table class="mini-cal"><thead><tr>';
@@ -846,22 +851,22 @@
         function previousMonth() { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); }
         function nextMonth()     { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); }
 
-        function filterByDate(dateStr) {
+        async function filterByDate(dateStr) {
             selectedDate = dateStr;
             document.getElementById('filterStartDate').value = dateStr;
             document.getElementById('filterEndDate').value   = dateStr;
             document.getElementById('calSelectedInfo').style.display = 'block';
-            renderCalendar();
-            applyFilters();
+            await renderCalendar();
+            await applyFilters();
         }
 
-        function clearDateFilter() {
+        async function clearDateFilter() {
             selectedDate = null;
             document.getElementById('filterStartDate').value = '';
             document.getElementById('filterEndDate').value   = '';
             document.getElementById('calSelectedInfo').style.display = 'none';
-            renderCalendar();
-            applyFilters();
+            await renderCalendar();
+            await applyFilters();
         }
 
         function setTypeFilter(type) {
@@ -869,18 +874,18 @@
             applyFilters();
         }
 
-        function resetFilters() {
+        async function resetFilters() {
             selectedDate = null;
             document.getElementById('filterType').value      = '';
             document.getElementById('filterStartDate').value = '';
             document.getElementById('filterEndDate').value   = '';
             document.getElementById('calSelectedInfo').style.display = 'none';
-            renderCalendar();
-            applyFilters();
+            await renderCalendar();
+            await applyFilters();
         }
 
         /* ── Events Grid ── */
-        function applyFilters() {
+        async function applyFilters() {
             const type      = document.getElementById('filterType').value;
             const startDate = document.getElementById('filterStartDate').value;
             const endDate   = document.getElementById('filterEndDate').value;
@@ -890,7 +895,7 @@
             if (startDate) filters.startDate = startDate;
             if (endDate)   filters.endDate   = endDate;
 
-            const events = EventsService.getEvents(filters);
+            const events = await EventsService.getEvents(filters);
             const currentUser = Auth.getCurrentUser();
 
             document.getElementById('eventCountBadge').textContent = `${events.length} event${events.length !== 1 ? 's' : ''}`;
@@ -911,7 +916,7 @@
         function buildEventCard(event, currentUser) {
             const tc         = TYPE_COLORS[event.type] || TYPE_COLORS.lecture;
             const isFull     = event.capacity && event.registrations.length >= event.capacity;
-            const isReg      = currentUser && EventsService.isUserRegistered(event.id, currentUser.id);
+            const isReg      = currentUser && (event.registrations || []).some(r => r.userId === currentUser.id);
             const statusCls  = isReg ? 'registered' : (isFull ? 'full' : 'open');
             const statusTxt  = isReg ? 'Registered' : (isFull ? 'Full' : 'Open');
             const capPct     = event.capacity ? Math.round((event.registrations.length / event.capacity) * 100) : 0;
@@ -959,30 +964,30 @@
         }
 
         /* ── Registration ── */
-        function registerEvent(eventId) {
-            const result = EventsService.registerForEvent(eventId);
+        async function registerEvent(eventId) {
+            const result = await EventsService.registerForEvent(eventId);
             if (result.success) {
-                applyFilters();
-                loadMyRegistrations();
+                await applyFilters();
+                await loadMyRegistrations();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
-        function unregisterEvent(eventId) {
+        async function unregisterEvent(eventId) {
             if (!confirm('Unregister from this event?')) return;
-            const result = EventsService.unregisterFromEvent(eventId);
+            const result = await EventsService.unregisterFromEvent(eventId);
             if (result.success) {
-                applyFilters();
-                loadMyRegistrations();
+                await applyFilters();
+                await loadMyRegistrations();
             } else {
                 alert('Error: ' + result.message);
             }
         }
 
         /* ── My Registrations ── */
-        function loadMyRegistrations() {
-            const myEvents = EventsService.getUserRegistrations();
+        async function loadMyRegistrations() {
+            const myEvents = await EventsService.getUserRegistrations();
             document.getElementById('myRegsCount').textContent = myEvents.length;
 
             if (myEvents.length === 0) {
@@ -1006,14 +1011,14 @@
         }
 
         /* ── Event Details Modal ── */
-        function showEventDetails(eventId) {
-            const event       = EventsService.getEventById(eventId);
+        async function showEventDetails(eventId) {
+            const event       = await EventsService.getEventById(eventId);
             if (!event) return;
-            const organizer   = MockDB.getUserById(event.organizerId);
+            const organizer   = await DataService.getUserById(event.organizerId);
             const tc          = TYPE_COLORS[event.type] || TYPE_COLORS.lecture;
             const currentUser = Auth.getCurrentUser();
             const isFull      = event.capacity && event.registrations.length >= event.capacity;
-            const isReg       = currentUser && EventsService.isUserRegistered(eventId, currentUser.id);
+            const isReg       = currentUser && (event.registrations || []).some(r => r.userId === currentUser.id);
             const capPct      = event.capacity ? Math.round((event.registrations.length / event.capacity) * 100) : 0;
 
             let html = `
