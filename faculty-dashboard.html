@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Dashboard | Smart Trackr</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .event-type-pill {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .pill-lecture       { background: rgba(59,130,246,0.12);  color: #3B82F6; }
+        .pill-seminar       { background: rgba(168,85,247,0.12);  color: #A855F7; }
+        .pill-exam          { background: rgba(239,68,68,0.12);   color: #EF4444; }
+        .pill-holiday       { background: rgba(34,197,94,0.12);   color: #22C55E; }
+        .pill-special-event { background: rgba(245,158,11,0.12);  color: #F59E0B; }
+
+        .create-form-body {
+            display: none;
+            margin-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .two-col-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 640px) {
+            .two-col-grid { grid-template-columns: 1fr; }
+        }
+
+        .toggle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-icon {
+            font-size: 1.3rem;
+            color: var(--accent-color);
+            transition: transform 0.2s;
+        }
+
+        .toggle-icon.open { transform: rotate(45deg); }
+
+        .events-table-row {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .events-table-row:last-child { border-bottom: none; }
+
+        .past-event { opacity: 0.55; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="flex items-center gap-2">
+                    <i class="ri-qr-scan-2-line text-2xl" style="color: var(--accent-color);"></i>
+                    <h2 style="color: white; margin: 0; font-size: 1.25rem;">Smart Trackr</h2>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" id="nav-dashboard">
+                    <i class="ri-dashboard-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item" id="nav-generate">
+                    <i class="ri-qr-code-line"></i> Generate QR
+                </a>
+                <a href="#" class="nav-item" id="nav-events">
+                    <i class="ri-calendar-event-line"></i> Events
+                </a>
+            </nav>
+            <div class="sidebar-footer" style="padding: 1.5rem;">
+                <button id="logoutBtn" class="btn btn-secondary btn-block" style="background: transparent; color: white; border-color: #334155;">
+                    <i class="ri-logout-box-line"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div>
+                    <h2 class="text-xl m-0" id="pageTitle">Dashboard Analytics</h2>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="userNameDisplay" class="font-bold">Faculty Name</span>
+                    <div class="avatar" style="width: 40px; height: 40px; background: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
+                        <i class="ri-user-star-line"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+
+                <!-- Dashboard / Analytics View -->
+                <div id="dashboardView" class="animate-fade-in">
+                    <div class="stats-grid">
+                        <div class="card stat-card">
+                            <span class="stat-title">Total Students</span>
+                            <span class="stat-value">120</span>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-title">Average Attendance</span>
+                            <span class="stat-value" id="avgAttendanceVal">--%</span>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-title">Classes Today</span>
+                            <span class="stat-value">2</span>
+                        </div>
+                    </div>
+
+                    <div class="card mb-8">
+                        <h3 class="mb-4">Attendance Trends</h3>
+                        <div style="height: 300px; width: 100%;">
+                            <canvas id="attendanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Generation View -->
+                <div id="generateView" class="animate-fade-in" style="display: none;">
+                    <div class="flex gap-6 flex-wrap">
+                        <!-- Configuration -->
+                        <div class="card flex-1" style="min-width: 300px;">
+                            <h3 class="mb-4">Session Settings</h3>
+                            <div class="form-group">
+                                <label class="form-label">Select Class</label>
+                                <select id="classSelect" class="form-control form-select">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div class="form-group mb-8">
+                                <label class="form-label">QR Refresh Rate</label>
+                                <select id="refreshRate" class="form-control form-select">
+                                    <option value="10">Every 10 Seconds (High Security)</option>
+                                    <option value="15" selected>Every 15 Seconds (Balanced)</option>
+                                    <option value="30">Every 30 Seconds (Low Security)</option>
+                                </select>
+                            </div>
+                            <button id="startSessionBtn" class="btn btn-primary btn-block">
+                                <i class="ri-play-circle-line"></i> Start Attendance Session
+                            </button>
+                            <button id="stopSessionBtn" class="btn btn-secondary btn-block mt-4" style="display: none;">
+                                <i class="ri-stop-circle-line"></i> End Session
+                            </button>
+                        </div>
+
+                        <!-- Live QR Display -->
+                        <div class="card flex-1 text-center" style="min-width: 300px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                            <div id="qrStatus" class="text-secondary mb-4">Select a class and start the session to display QR code.</div>
+                            <div id="qrDisplayArea" style="display: none;">
+                                <div class="qr-container mb-4">
+                                    <div id="qrcode"></div>
+                                </div>
+                                <div class="flex items-center justify-center gap-2 mb-2">
+                                    <i class="ri-timer-line" style="color: var(--accent-color);"></i>
+                                    <span class="font-bold" id="timerDisplay">Refreshes in: --s</span>
+                                </div>
+                                <p class="text-sm text-secondary"><i class="ri-shield-check-line"></i> Protected by Anti-Spoofing &amp; Geofencing</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Events Management View -->
+                <div id="eventsView" class="animate-fade-in" style="display: none;">
+
+                    <!-- Stats -->
+                    <div class="stats-grid" style="margin-bottom: 1.5rem;">
+                        <div class="card stat-card">
+                            <span class="stat-title">My Events</span>
+                            <span class="stat-value" id="myEventsCount">0</span>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-title">Upcoming</span>
+                            <span class="stat-value" id="upcomingEventsCount">0</span>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-title">Total Registrations</span>
+                            <span class="stat-value" id="totalRegistrationsCount">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Create Event -->
+                    <div class="card mb-8">
+                        <div class="toggle-header" onclick="toggleCreateForm()">
+                            <h3 style="margin:0; display:flex; align-items:center; gap:0.5rem;">
+                                <i class="ri-add-circle-line" style="color:var(--accent-color);"></i>
+                                Create New Event
+                            </h3>
+                            <i class="ri-add-line toggle-icon" id="createToggleIcon"></i>
+                        </div>
+
+                        <div class="create-form-body" id="createEventForm">
+                            <div class="two-col-grid">
+                                <div class="form-group">
+                                    <label class="form-label">Title *</label>
+                                    <input type="text" class="form-control" id="evtTitle" placeholder="e.g. Guest Lecture on AI">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Type *</label>
+                                    <select class="form-control form-select" id="evtType">
+                                        <option value="lecture">Lecture</option>
+                                        <option value="seminar">Seminar</option>
+                                        <option value="exam">Exam</option>
+                                        <option value="holiday">Holiday</option>
+                                        <option value="special-event">Special Event</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Date *</label>
+                                    <input type="date" class="form-control" id="evtDate">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Time *</label>
+                                    <input type="time" class="form-control" id="evtTime">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Location</label>
+                                    <input type="text" class="form-control" id="evtLocation" placeholder="e.g. Room 301, Seminar Hall A">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Capacity <span style="font-weight:400; opacity:0.6;">(leave blank for unlimited)</span></label>
+                                    <input type="number" class="form-control" id="evtCapacity" min="1" placeholder="e.g. 60">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" id="evtDescription" rows="2" placeholder="Event details, agenda, prerequisites..."></textarea>
+                            </div>
+                            <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem;">
+                                <button class="btn btn-primary" onclick="submitFacultyEvent()">
+                                    <i class="ri-calendar-check-line"></i> Create Event
+                                </button>
+                                <button class="btn btn-secondary" onclick="toggleCreateForm()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- My Events Table -->
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                            <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                                <i class="ri-list-check-2" style="color: var(--accent-color);"></i>
+                                My Events
+                            </h3>
+                            <a href="events-calendar.html" class="btn btn-secondary" style="font-size: 0.82rem; text-decoration: none; padding: 0.4rem 0.9rem;">
+                                <i class="ri-external-link-line"></i> Full Calendar
+                            </a>
+                        </div>
+
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid var(--border-color);">
+                                        <th style="padding: 0.75rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;">Event</th>
+                                        <th style="padding: 0.75rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;">Type</th>
+                                        <th style="padding: 0.75rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;">Date &amp; Time</th>
+                                        <th style="padding: 0.75rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;">Location</th>
+                                        <th style="padding: 0.75rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;">Registrations</th>
+                                        <th style="padding: 0.75rem 0.5rem;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="facultyEventsBody">
+                                    <tr>
+                                        <td colspan="6" style="padding: 2.5rem; text-align: center; color: var(--text-secondary);">
+                                            No events yet. Click "Create New Event" above to get started.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/mock-db.js"></script>
+    <script src="js/qr-service.js"></script>
+    <script src="js/events-service.js"></script>
+    <script src="js/auth.js"></script>
+
+    <script>
+        // ── Auth ──
+        const user = Auth.requireRole('faculty');
+        document.getElementById('userNameDisplay').textContent = user.name;
+
+        // ── Navigation ──
+        const navDashboard = document.getElementById('nav-dashboard');
+        const navGenerate  = document.getElementById('nav-generate');
+        const navEvents    = document.getElementById('nav-events');
+
+        const dashboardView = document.getElementById('dashboardView');
+        const generateView  = document.getElementById('generateView');
+        const eventsView    = document.getElementById('eventsView');
+        const pageTitle     = document.getElementById('pageTitle');
+
+        const ALL_VIEWS = [
+            [navDashboard, dashboardView],
+            [navGenerate,  generateView],
+            [navEvents,    eventsView]
+        ];
+
+        function switchView(view) {
+            ALL_VIEWS.forEach(([nav, section]) => {
+                nav.classList.remove('active');
+                section.style.display = 'none';
+            });
+
+            if (view === 'dashboard') {
+                navDashboard.classList.add('active');
+                dashboardView.style.display = 'block';
+                pageTitle.textContent = 'Dashboard Analytics';
+                renderChart();
+            } else if (view === 'generate') {
+                navGenerate.classList.add('active');
+                generateView.style.display = 'block';
+                pageTitle.textContent = 'Generate Attendance QR';
+            } else if (view === 'events') {
+                navEvents.classList.add('active');
+                eventsView.style.display = 'block';
+                pageTitle.textContent = 'Events Management';
+                loadFacultyEvents();
+            }
+        }
+
+        navDashboard.addEventListener('click', () => switchView('dashboard'));
+        navGenerate.addEventListener('click',  () => switchView('generate'));
+        navEvents.addEventListener('click',    () => switchView('events'));
+        document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
+
+        // ── Populate Classes ──
+        const classSelect   = document.getElementById('classSelect');
+        const facultyClasses = MockDB.getClasses().filter(c => c.facultyId === user.id);
+        facultyClasses.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.name;
+            classSelect.appendChild(opt);
+        });
+
+        // ── QR Generation ──
+        let qrInterval, timerInterval, qrcodeObj = null;
+
+        const startSessionBtn  = document.getElementById('startSessionBtn');
+        const stopSessionBtn   = document.getElementById('stopSessionBtn');
+        const qrStatus         = document.getElementById('qrStatus');
+        const qrDisplayArea    = document.getElementById('qrDisplayArea');
+        const timerDisplay     = document.getElementById('timerDisplay');
+        const refreshRateSelect = document.getElementById('refreshRate');
+
+        function generateQR() {
+            const classId   = classSelect.value;
+            const classInfo = facultyClasses.find(c => c.id === classId);
+            const refreshSec = parseInt(refreshRateSelect.value);
+            const payload   = QRService.generatePayload(classId, classInfo.lat, classInfo.lng, refreshSec);
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            if (!qrcodeObj) {
+                qrcodeObj = new QRCode(qrContainer, { text: payload, width: 250, height: 250, colorDark: '#0F172A', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+            } else {
+                qrcodeObj.clear();
+                qrcodeObj.makeCode(payload);
+            }
+        }
+
+        function startSession() {
+            startSessionBtn.style.display = 'none';
+            stopSessionBtn.style.display  = 'block';
+            classSelect.disabled          = true;
+            refreshRateSelect.disabled    = true;
+            qrStatus.style.display        = 'none';
+            qrDisplayArea.style.display   = 'block';
+
+            const refreshSec = parseInt(refreshRateSelect.value);
+            generateQR();
+            let timeLeft = refreshSec;
+            timerDisplay.textContent = `Refreshes in: ${timeLeft}s`;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) { generateQR(); timeLeft = refreshSec; }
+                timerDisplay.textContent = `Refreshes in: ${timeLeft}s`;
+            }, 1000);
+        }
+
+        function stopSession() {
+            clearInterval(timerInterval);
+            startSessionBtn.style.display = 'block';
+            stopSessionBtn.style.display  = 'none';
+            classSelect.disabled          = false;
+            refreshRateSelect.disabled    = false;
+            qrStatus.style.display        = 'block';
+            qrDisplayArea.style.display   = 'none';
+        }
+
+        startSessionBtn.addEventListener('click', startSession);
+        stopSessionBtn.addEventListener('click',  stopSession);
+
+        // ── Chart ──
+        let myChart = null;
+        function renderChart() {
+            const ctx    = document.getElementById('attendanceChart').getContext('2d');
+            const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            const data   = [85, 90, 78, 92, 88];
+            const avg    = data.reduce((a, b) => a + b, 0) / data.length;
+            document.getElementById('avgAttendanceVal').textContent = `${avg.toFixed(1)}%`;
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Attendance %', data, borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59,130,246,0.1)', borderWidth: 3,
+                        pointBackgroundColor: '#F59E0B', pointBorderColor: '#fff',
+                        pointBorderWidth: 2, pointRadius: 5, fill: true, tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, min: 50, max: 100, grid: { borderDash: [5,5], color: '#E2E8F0' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Init
+        renderChart();
+
+        // ── Events Management ──
+        const TYPE_PILL = { lecture: 'pill-lecture', seminar: 'pill-seminar', exam: 'pill-exam', holiday: 'pill-holiday', 'special-event': 'pill-special-event' };
+
+        let createFormOpen = false;
+
+        function toggleCreateForm() {
+            createFormOpen = !createFormOpen;
+            const formEl   = document.getElementById('createEventForm');
+            const iconEl   = document.getElementById('createToggleIcon');
+            formEl.style.display = createFormOpen ? 'block' : 'none';
+            iconEl.classList.toggle('open', createFormOpen);
+        }
+
+        function submitFacultyEvent() {
+            const title = document.getElementById('evtTitle').value.trim();
+            const date  = document.getElementById('evtDate').value;
+            const time  = document.getElementById('evtTime').value;
+
+            if (!title || !date || !time) {
+                alert('Please fill in the required fields: Title, Date, and Time.');
+                return;
+            }
+
+            const capVal = document.getElementById('evtCapacity').value;
+            const eventData = {
+                title,
+                type:        document.getElementById('evtType').value,
+                date,
+                time,
+                location:    document.getElementById('evtLocation').value.trim() || '',
+                description: document.getElementById('evtDescription').value.trim() || '',
+                capacity:    capVal ? parseInt(capVal) : null,
+                registrations: []
+            };
+
+            const result = EventsService.createEvent(eventData);
+            if (result.success) {
+                // Reset fields
+                ['evtTitle', 'evtDate', 'evtTime', 'evtLocation', 'evtDescription', 'evtCapacity'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+                document.getElementById('evtType').value = 'lecture';
+                if (createFormOpen) toggleCreateForm();
+                loadFacultyEvents();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function deleteFacultyEvent(eventId) {
+            if (!confirm('Delete this event? This action cannot be undone.')) return;
+            const result = EventsService.deleteEvent(eventId);
+            if (result.success) {
+                loadFacultyEvents();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function loadFacultyEvents() {
+            const myEvents  = EventsService.getFacultyEvents(user.id);
+            const now       = new Date();
+            const upcoming  = myEvents.filter(e => new Date(e.date) > now);
+            const totalRegs = myEvents.reduce((sum, e) => sum + (e.registrations?.length || 0), 0);
+
+            document.getElementById('myEventsCount').textContent          = myEvents.length;
+            document.getElementById('upcomingEventsCount').textContent     = upcoming.length;
+            document.getElementById('totalRegistrationsCount').textContent = totalRegs;
+
+            const tbody = document.getElementById('facultyEventsBody');
+
+            if (myEvents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="padding:2.5rem; text-align:center; color:var(--text-secondary);">No events yet. Click "Create New Event" above to get started.</td></tr>`;
+                return;
+            }
+
+            const sorted = myEvents.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            tbody.innerHTML = sorted.map(event => {
+                const isPast    = new Date(event.date) < now;
+                const pillCls   = TYPE_PILL[event.type] || 'pill-lecture';
+                const regCount  = event.registrations?.length || 0;
+                const capLabel  = event.capacity ? `${regCount} / ${event.capacity}` : `${regCount}`;
+                const rowCls    = isPast ? 'events-table-row past-event' : 'events-table-row';
+                return `<tr class="${rowCls}">
+                    <td style="padding:0.9rem 0.5rem; font-weight:500;">
+                        ${event.title}
+                        ${isPast ? '<span style="font-size:0.72rem; color:var(--text-secondary); margin-left:0.4rem;">(past)</span>' : ''}
+                    </td>
+                    <td style="padding:0.9rem 0.5rem;">
+                        <span class="event-type-pill ${pillCls}">${event.type.replace('-',' ')}</span>
+                    </td>
+                    <td style="padding:0.9rem 0.5rem; font-size:0.875rem; white-space:nowrap;">${event.date} &nbsp; ${event.time}</td>
+                    <td style="padding:0.9rem 0.5rem; font-size:0.875rem;">${event.location || '—'}</td>
+                    <td style="padding:0.9rem 0.5rem; font-size:0.875rem;">${capLabel}</td>
+                    <td style="padding:0.9rem 0.5rem;">
+                        <button class="btn" style="padding:0.3rem 0.7rem; font-size:0.8rem; background:rgba(239,68,68,0.08); color:#EF4444; border:1px solid rgba(239,68,68,0.25);"
+                                onclick="deleteFacultyEvent('${event.id}')">
+                            <i class="ri-delete-bin-line"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

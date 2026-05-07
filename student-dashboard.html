@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | Smart Trackr</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        /* Events widget styles (light theme) */
+        .filter-chips {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-chip {
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-chip:hover { border-color: var(--accent-color); color: var(--accent-color); }
+
+        .filter-chip.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        /* Compact event cards */
+        .evt-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s;
+        }
+
+        .evt-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+
+        .evt-card-accent { height: 3px; }
+
+        .evt-card-body { padding: 1rem; flex: 1; }
+
+        .evt-type-pill {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: capitalize;
+        }
+
+        .evt-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.6rem;
+            line-height: 1.3;
+        }
+
+        .evt-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+        }
+
+        .evt-meta i { color: var(--accent-color); font-size: 0.85rem; }
+
+        .evt-card-footer {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-top: 1px solid var(--border-color);
+            background: #FAFAFA;
+        }
+
+        .evt-card-footer .btn { flex: 1; font-size: 0.8rem; padding: 0.45rem 0.6rem; }
+
+        .btn-unreg {
+            flex: 1;
+            padding: 0.45rem 0.6rem;
+            font-size: 0.8rem;
+            background: rgba(239,68,68,0.08);
+            color: #EF4444;
+            border: 1px solid rgba(239,68,68,0.2);
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            transition: all 0.15s;
+            font-family: var(--font-family);
+        }
+
+        .btn-unreg:hover { background: rgba(239,68,68,0.15); }
+
+        /* Events grid */
+        .events-widget-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        /* My Registrations list */
+        .reg-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .reg-row:last-child { border-bottom: none; }
+
+        .reg-color-bar {
+            width: 4px;
+            height: 40px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .reg-info { flex: 1; min-width: 0; }
+
+        .reg-title { font-weight: 600; font-size: 0.875rem; color: var(--text-primary); }
+
+        .reg-sub { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+
+        .cap-bar-track {
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 0.35rem;
+        }
+
+        .cap-bar-fill { height: 100%; border-radius: 2px; }
+
+        .evt-reg-status {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+        }
+
+        .status-open { background: rgba(16,185,129,0.1); color: #059669; }
+        .status-full { background: rgba(239,68,68,0.1); color: #DC2626; }
+        .status-registered { background: rgba(59,130,246,0.1); color: #2563EB; }
+
+        .empty-events {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+            grid-column: 1 / -1;
+        }
+
+        .empty-events i { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; color: var(--border-color); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="flex items-center gap-2">
+                    <i class="ri-qr-scan-2-line text-2xl" style="color: var(--accent-color);"></i>
+                    <h2 style="color: white; margin: 0; font-size: 1.25rem;">Smart Trackr</h2>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" id="nav-scan">
+                    <i class="ri-camera-lens-line"></i> Scan QR
+                </a>
+                <a href="#" class="nav-item" id="nav-history">
+                    <i class="ri-history-line"></i> Attendance History
+                </a>
+                <a href="#" class="nav-item" id="nav-events">
+                    <i class="ri-calendar-event-line"></i> Events
+                </a>
+            </nav>
+            <div class="sidebar-footer" style="padding: 1.5rem;">
+                <button id="logoutBtn" class="btn btn-secondary btn-block" style="background: transparent; color: white; border-color: #334155;">
+                    <i class="ri-logout-box-line"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div>
+                    <h2 class="text-xl m-0" id="pageTitle">Scan Attendance QR</h2>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="userNameDisplay" class="font-bold">Student Name</span>
+                    <div class="avatar" style="width: 40px; height: 40px; background: var(--accent-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
+                        <i class="ri-user-line"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div id="alertBox" class="alert" style="display: none;"></div>
+
+                <!-- Scanner View -->
+                <div id="scanView" class="animate-fade-in">
+                    <div class="card text-center">
+                        <h3 class="mb-4">Geofenced Attendance Scanner</h3>
+                        <p class="text-secondary mb-8">Please ensure you are inside the classroom and grant camera/location permissions when prompted.</p>
+                        <div id="reader" style="background: #000;"></div>
+                        <div class="mt-8 flex justify-center gap-4">
+                            <button id="startScanBtn" class="btn btn-primary">
+                                <i class="ri-camera-fill"></i> Start Camera
+                            </button>
+                            <button id="stopScanBtn" class="btn btn-secondary" style="display: none;">
+                                <i class="ri-stop-circle-line"></i> Stop
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History View -->
+                <div id="historyView" class="animate-fade-in" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="card stat-card">
+                            <span class="stat-title">Overall Attendance</span>
+                            <span class="stat-value" id="overallAttendance">--%</span>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-title">Classes Attended</span>
+                            <span class="stat-value" id="classesAttended">0</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 class="mb-4">Recent Records</h3>
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid var(--border-color);">
+                                        <th style="padding: 1rem 0.5rem; color: var(--text-secondary); font-weight: 500;">Date &amp; Time</th>
+                                        <th style="padding: 1rem 0.5rem; color: var(--text-secondary); font-weight: 500;">Class</th>
+                                        <th style="padding: 1rem 0.5rem; color: var(--text-secondary); font-weight: 500;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Events Widget View -->
+                <div id="eventsView" class="animate-fade-in" style="display: none;">
+
+                    <!-- Header row -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+                        <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ri-calendar-event-line" style="color: var(--accent-color);"></i>
+                            Upcoming Events
+                        </h3>
+                        <a href="events-calendar.html" class="btn btn-secondary" style="font-size: 0.82rem; text-decoration: none; padding: 0.4rem 0.9rem;">
+                            <i class="ri-external-link-line"></i> Full Calendar
+                        </a>
+                    </div>
+
+                    <!-- Filter Chips -->
+                    <div class="filter-chips">
+                        <button class="filter-chip active" onclick="setStudentTypeFilter('')"      id="chip-all">All</button>
+                        <button class="filter-chip"        onclick="setStudentTypeFilter('lecture')"       id="chip-lecture">Lectures</button>
+                        <button class="filter-chip"        onclick="setStudentTypeFilter('seminar')"       id="chip-seminar">Seminars</button>
+                        <button class="filter-chip"        onclick="setStudentTypeFilter('exam')"          id="chip-exam">Exams</button>
+                        <button class="filter-chip"        onclick="setStudentTypeFilter('holiday')"       id="chip-holiday">Holidays</button>
+                        <button class="filter-chip"        onclick="setStudentTypeFilter('special-event')" id="chip-special-event">Special</button>
+                    </div>
+
+                    <!-- Events Grid -->
+                    <div class="events-widget-grid" id="studentEventsGrid">
+                        <div class="empty-events" style="grid-column:1/-1;">
+                            <i class="ri-calendar-blank-line"></i>
+                            <p>No upcoming events.</p>
+                        </div>
+                    </div>
+
+                    <!-- My Registrations -->
+                    <div class="card">
+                        <h4 style="margin: 0 0 1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1rem;">
+                            <i class="ri-check-double-line" style="color: var(--accent-color);"></i>
+                            My Registrations
+                            <span id="myRegCountBadge" style="background: rgba(59,130,246,0.1); color: var(--accent-color); padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; margin-left: 0.25rem;">0</span>
+                        </h4>
+                        <div id="myRegsList">
+                            <p style="color: var(--text-secondary); text-align: center; padding: 1.5rem 0; font-size: 0.9rem;">You haven't registered for any events yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="js/mock-db.js"></script>
+    <script src="js/qr-service.js"></script>
+    <script src="js/geo-service.js"></script>
+    <script src="js/email-service.js"></script>
+    <script src="js/events-service.js"></script>
+    <script src="js/auth.js"></script>
+
+    <script>
+        // ── Auth ──
+        const user = Auth.requireRole('student');
+        document.getElementById('userNameDisplay').textContent = user.name;
+
+        // ── Navigation ──
+        const navScan     = document.getElementById('nav-scan');
+        const navHistory  = document.getElementById('nav-history');
+        const navEvents   = document.getElementById('nav-events');
+        const scanView    = document.getElementById('scanView');
+        const historyView = document.getElementById('historyView');
+        const eventsView  = document.getElementById('eventsView');
+        const pageTitle   = document.getElementById('pageTitle');
+
+        function switchView(view) {
+            [navScan, navHistory, navEvents].forEach(n => n.classList.remove('active'));
+            [scanView, historyView, eventsView].forEach(s => s.style.display = 'none');
+
+            if (view === 'scan') {
+                navScan.classList.add('active');
+                scanView.style.display = 'block';
+                pageTitle.textContent = 'Scan Attendance QR';
+            } else if (view === 'history') {
+                navHistory.classList.add('active');
+                historyView.style.display = 'block';
+                pageTitle.textContent = 'Attendance History';
+                loadHistory();
+            } else if (view === 'events') {
+                navEvents.classList.add('active');
+                eventsView.style.display = 'block';
+                pageTitle.textContent = 'Events';
+                loadStudentEvents('');
+                loadMyRegistrations();
+            }
+        }
+
+        navScan.addEventListener('click',    () => switchView('scan'));
+        navHistory.addEventListener('click', () => switchView('history'));
+        navEvents.addEventListener('click',  () => switchView('events'));
+        document.getElementById('logoutBtn').addEventListener('click', () => Auth.logout());
+
+        // ── Scanner ──
+        const html5QrCode = new Html5Qrcode("reader");
+        let isScanning = false;
+
+        async function onScanSuccess(decodedText) {
+            if (!isScanning) return;
+            isScanning = false;
+            html5QrCode.stop().then(() => {
+                document.getElementById('startScanBtn').style.display = 'inline-flex';
+                document.getElementById('stopScanBtn').style.display  = 'none';
+            });
+
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className   = 'alert alert-info';
+            alertBox.textContent = 'Verifying QR Code...';
+            alertBox.style.display = 'block';
+
+            const qrResult = QRService.verifyPayload(decodedText);
+            if (!qrResult.valid) {
+                alertBox.className   = 'alert alert-error';
+                alertBox.textContent = qrResult.message;
+                return;
+            }
+
+            const payloadData = qrResult.data;
+            const classInfo   = MockDB.getClasses().find(c => c.id === payloadData.classId);
+            alertBox.textContent = `QR Valid. Checking location for ${classInfo.name}...`;
+
+            const geoResult = await GeoService.verifyLocation(payloadData.lat, payloadData.lng, 50);
+            if (!geoResult.valid) {
+                alertBox.className   = 'alert alert-error';
+                alertBox.textContent = geoResult.message;
+                return;
+            }
+
+            const record = {
+                studentId: user.id, classId: payloadData.classId,
+                timestamp: new Date().toISOString(), status: 'Present', locationValid: true
+            };
+
+            const dbResult = MockDB.addAttendanceRecord(record);
+            if (dbResult.success) {
+                alertBox.className   = 'alert alert-success';
+                alertBox.textContent = dbResult.message;
+                EmailService.sendAttendanceConfirmation(user, classInfo);
+            } else {
+                alertBox.className   = 'alert alert-warning';
+                alertBox.textContent = dbResult.message;
+            }
+        }
+
+        document.getElementById('startScanBtn').addEventListener('click', () => {
+            document.getElementById('alertBox').style.display = 'none';
+            html5QrCode.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                onScanSuccess,
+                () => {}
+            ).then(() => {
+                isScanning = true;
+                document.getElementById('startScanBtn').style.display = 'none';
+                document.getElementById('stopScanBtn').style.display  = 'inline-flex';
+            }).catch(err => alert('Camera Error: ' + err));
+        });
+
+        document.getElementById('stopScanBtn').addEventListener('click', () => {
+            isScanning = false;
+            html5QrCode.stop().then(() => {
+                document.getElementById('startScanBtn').style.display = 'inline-flex';
+                document.getElementById('stopScanBtn').style.display  = 'none';
+            });
+        });
+
+        // ── Attendance History ──
+        function loadHistory() {
+            const records = MockDB.getAttendance().filter(a => a.studentId === user.id);
+            const classes = MockDB.getClasses();
+            document.getElementById('classesAttended').textContent = records.length;
+            const overall = records.length > 0 ? Math.min(100, (records.length / 10) * 100) : 0;
+            document.getElementById('overallAttendance').textContent = `${overall.toFixed(0)}%`;
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center" style="padding: 1.5rem;">No records found.</td></tr>';
+                return;
+            }
+            records.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(record => {
+                const classInfo = classes.find(c => c.id === record.classId);
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = '1px solid var(--border-color)';
+                tr.innerHTML = `
+                    <td style="padding: 1rem 0.5rem;">${new Date(record.timestamp).toLocaleString()}</td>
+                    <td style="padding: 1rem 0.5rem; font-weight: 500;">${classInfo ? classInfo.name : record.classId}</td>
+                    <td style="padding: 1rem 0.5rem;"><span class="badge badge-success">${record.status}</span></td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ── Events Widget ──
+        const TYPE_CONFIG = {
+            lecture:        { accent: '#3B82F6', pillBg: 'rgba(59,130,246,0.12)',   pillColor: '#2563EB' },
+            seminar:        { accent: '#A855F7', pillBg: 'rgba(168,85,247,0.12)',   pillColor: '#9333EA' },
+            exam:           { accent: '#EF4444', pillBg: 'rgba(239,68,68,0.12)',    pillColor: '#DC2626' },
+            holiday:        { accent: '#22C55E', pillBg: 'rgba(34,197,94,0.12)',    pillColor: '#16A34A' },
+            'special-event':{ accent: '#F59E0B', pillBg: 'rgba(245,158,11,0.12)',   pillColor: '#D97706' }
+        };
+
+        let currentTypeFilter = '';
+
+        function setStudentTypeFilter(type) {
+            currentTypeFilter = type;
+            // Update chip styles
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            const activeChipId = type ? `chip-${type}` : 'chip-all';
+            const activeChip = document.getElementById(activeChipId);
+            if (activeChip) activeChip.classList.add('active');
+            loadStudentEvents(type);
+        }
+
+        function loadStudentEvents(typeFilter) {
+            const now    = new Date();
+            const filters = { startDate: now.toISOString().split('T')[0] };
+            if (typeFilter) filters.type = typeFilter;
+
+            const events = EventsService.getEvents(filters).slice(0, 12);
+            const grid   = document.getElementById('studentEventsGrid');
+
+            if (events.length === 0) {
+                grid.innerHTML = `<div class="empty-events" style="grid-column:1/-1;">
+                    <i class="ri-calendar-blank-line"></i>
+                    <p>No upcoming ${typeFilter || ''} events found.</p>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = events.map(event => buildStudentEventCard(event)).join('');
+        }
+
+        function buildStudentEventCard(event) {
+            const tc       = TYPE_CONFIG[event.type] || TYPE_CONFIG.lecture;
+            const isFull   = event.capacity && event.registrations.length >= event.capacity;
+            const isReg    = EventsService.isUserRegistered(event.id, user.id);
+            const regCount = event.registrations.length;
+            const capPct   = event.capacity ? Math.round((regCount / event.capacity) * 100) : 0;
+            const statusCls = isReg ? 'status-registered' : (isFull ? 'status-full' : 'status-open');
+            const statusTxt = isReg ? 'Registered'         : (isFull ? 'Full'        : 'Open');
+
+            return `<div class="evt-card">
+                <div class="evt-card-accent" style="background:${tc.accent};"></div>
+                <div class="evt-card-body">
+                    <div class="evt-type-pill" style="background:${tc.pillBg}; color:${tc.pillColor};">${event.type.replace('-',' ')}</div>
+                    <div class="evt-title">${event.title}</div>
+                    <div class="evt-meta"><i class="ri-calendar-line"></i>${event.date} &nbsp;·&nbsp; ${event.time}</div>
+                    <div class="evt-meta"><i class="ri-map-pin-2-line"></i>${event.location || 'Location TBD'}</div>
+                    ${event.capacity ? `
+                        <div style="margin-top:0.5rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                                <span style="font-size:0.75rem; color:var(--text-secondary);">${regCount}/${event.capacity} registered</span>
+                                <span class="evt-reg-status ${statusCls}">${statusTxt}</span>
+                            </div>
+                            <div class="cap-bar-track"><div class="cap-bar-fill" style="width:${capPct}%; background:${tc.accent};"></div></div>
+                        </div>
+                    ` : `<div style="margin-top:0.35rem;"><span class="evt-reg-status ${statusCls}">${statusTxt}</span></div>`}
+                </div>
+                <div class="evt-card-footer">
+                    ${isReg
+                        ? `<button class="btn-unreg" onclick="studentUnregister('${event.id}')"><i class="ri-close-line"></i> Unregister</button>`
+                        : (!isFull
+                            ? `<button class="btn btn-primary" onclick="studentRegister('${event.id}')"><i class="ri-check-line"></i> Register</button>`
+                            : `<button class="btn btn-secondary" disabled style="opacity:0.5;cursor:not-allowed;"><i class="ri-close-circle-line"></i> Full</button>`)
+                    }
+                </div>
+            </div>`;
+        }
+
+        function studentRegister(eventId) {
+            const result = EventsService.registerForEvent(eventId);
+            if (result.success) {
+                loadStudentEvents(currentTypeFilter);
+                loadMyRegistrations();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function studentUnregister(eventId) {
+            if (!confirm('Unregister from this event?')) return;
+            const result = EventsService.unregisterFromEvent(eventId);
+            if (result.success) {
+                loadStudentEvents(currentTypeFilter);
+                loadMyRegistrations();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function loadMyRegistrations() {
+            const myEvents = EventsService.getUserRegistrations(user.id);
+            document.getElementById('myRegCountBadge').textContent = myEvents.length;
+            const list = document.getElementById('myRegsList');
+
+            if (myEvents.length === 0) {
+                list.innerHTML = `<p style="color:var(--text-secondary); text-align:center; padding:1.5rem 0; font-size:0.9rem;">You haven't registered for any events yet.</p>`;
+                return;
+            }
+
+            list.innerHTML = myEvents.map(event => {
+                const tc  = TYPE_CONFIG[event.type] || TYPE_CONFIG.lecture;
+                const now = new Date();
+                const isPast = new Date(event.date) < now;
+                return `<div class="reg-row" style="${isPast ? 'opacity:0.55;' : ''}">
+                    <div class="reg-color-bar" style="background:${tc.accent};"></div>
+                    <div class="reg-info">
+                        <div class="reg-title">${event.title}${isPast ? ' <span style="font-size:0.72rem; color:var(--text-secondary);">(past)</span>' : ''}</div>
+                        <div class="reg-sub"><i class="ri-calendar-line" style="margin-right:2px;"></i>${event.date} &nbsp;·&nbsp; ${event.time} &nbsp;·&nbsp; ${event.location || 'TBD'}</div>
+                    </div>
+                    ${!isPast ? `<button class="btn-unreg" style="flex:0; padding:0.3rem 0.7rem; font-size:0.78rem;" onclick="studentUnregister('${event.id}')">
+                        <i class="ri-close-line"></i>
+                    </button>` : ''}
+                </div>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

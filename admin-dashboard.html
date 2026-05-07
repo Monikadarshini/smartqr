@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Smart QR Attendance</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .admin-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+            background: var(--bg-dark);
+        }
+
+        /* Sidebar */
+        .admin-sidebar {
+            background: var(--bg-darker);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem 1rem;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .admin-sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            color: var(--accent-color);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .admin-sidebar-header i {
+            font-size: 1.5rem;
+        }
+
+        .admin-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .admin-nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: var(--border-radius-sm);
+            color: #94A3B8;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        .admin-nav-item i {
+            font-size: 1.1rem;
+        }
+
+        .admin-nav-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-color);
+        }
+
+        .admin-nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-color);
+            border-left: 2px solid var(--accent-color);
+            padding-left: 0.9rem;
+        }
+
+        .admin-sidebar-footer {
+            margin-top: auto;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: var(--border-radius-sm);
+            color: white;
+            font-size: 0.85rem;
+        }
+
+        .admin-user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .logout-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #F87171;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Main Content */
+        .admin-main {
+            margin-left: 250px;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            background: var(--bg-darker);
+            padding: 1.5rem;
+            border-radius: var(--border-radius-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-header h1 {
+            color: white;
+            margin: 0;
+        }
+
+        .admin-header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .notification-badge {
+            position: relative;
+            cursor: pointer;
+            font-size: 1.3rem;
+            color: #94A3B8;
+            transition: color 0.2s;
+        }
+
+        .notification-badge:hover {
+            color: var(--accent-color);
+        }
+
+        .notification-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #EF4444;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        /* Section Content */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-darker);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            color: white;
+        }
+
+        .stat-card-label {
+            color: #94A3B8;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        /* Tables */
+        .admin-table-container {
+            background: var(--bg-darker);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius-lg);
+            overflow: hidden;
+            margin-top: 1.5rem;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: white;
+        }
+
+        .admin-table thead {
+            background: rgba(59, 130, 246, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-table th {
+            padding: 1rem;
+            text-align: left;
+            color: var(--accent-color);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .admin-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .admin-table tbody tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        /* Forms */
+        .form-section {
+            background: var(--bg-darker);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-section h3 {
+            color: white;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #E2E8F0;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            border-radius: var(--border-radius-sm);
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            background: #2563EB;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-secondary {
+            padding: 0.75rem 1.5rem;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--accent-color);
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-danger {
+            padding: 0.5rem 1rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #F87171;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-darker);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: white;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1rem;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #94A3B8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .admin-container {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-sidebar {
+                width: 200px;
+            }
+
+            .admin-main {
+                margin-left: 200px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                position: absolute;
+                left: -200px;
+                height: auto;
+                max-height: 90vh;
+                transition: left 0.3s;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            }
+
+            .admin-sidebar.show {
+                left: 0;
+            }
+
+            .admin-main {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .admin-table {
+                font-size: 0.85rem;
+            }
+
+            .admin-table th, .admin-table td {
+                padding: 0.75rem 0.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <i class="ri-admin-line"></i>
+                <span>Admin Panel</span>
+            </div>
+
+            <nav class="admin-nav">
+                <button class="admin-nav-item active" data-section="dashboard">
+                    <i class="ri-dashboard-line"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="admin-nav-item" data-section="users">
+                    <i class="ri-user-3-line"></i>
+                    <span>Users</span>
+                </button>
+                <button class="admin-nav-item" data-section="classes">
+                    <i class="ri-book-line"></i>
+                    <span>Classes</span>
+                </button>
+                <button class="admin-nav-item" data-section="events">
+                    <i class="ri-calendar-line"></i>
+                    <span>Events</span>
+                </button>
+                <button class="admin-nav-item" data-section="attendance">
+                    <i class="ri-checkbox-multiple-line"></i>
+                    <span>Attendance</span>
+                </button>
+                <button class="admin-nav-item" data-section="logs">
+                    <i class="ri-file-list-line"></i>
+                    <span>Logs</span>
+                </button>
+                <button class="admin-nav-item" data-section="settings" id="settingsBtn" style="display: none;">
+                    <i class="ri-settings-line"></i>
+                    <span>Settings</span>
+                </button>
+            </nav>
+
+            <div class="admin-sidebar-footer">
+                <div class="admin-user-info">
+                    <div class="admin-user-avatar" id="userInitial">A</div>
+                    <div>
+                        <div id="adminName" style="font-weight: 600;">Admin</div>
+                        <div id="adminLevel" style="font-size: 0.75rem; opacity: 0.8;">admin</div>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="Auth.logout()">
+                    <i class="ri-logout-box-line"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Header -->
+            <div class="admin-header">
+                <div>
+                    <h1 id="sectionTitle">Dashboard</h1>
+                </div>
+                <div class="admin-header-right">
+                    <div class="notification-badge" onclick="showSection('notifications')">
+                        <i class="ri-notification-line"></i>
+                        <span class="notification-count" id="notifCount" style="display: none;">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="stats-grid" id="statsGrid">
+                    <!-- Stats will be populated by JS -->
+                </div>
+
+                <div class="form-section">
+                    <h3>Recent Admin Activities</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Admin</th>
+                                    <th>Action</th>
+                                    <th>Target</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentLogsBody">
+                                <tr><td colspan="4" style="text-align: center; color: #94A3B8;">No recent activities</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users" class="section">
+                <button class="btn-primary" onclick="openAddUserModal()" style="margin-bottom: 1.5rem;">
+                    <i class="ri-add-line"></i>
+                    <span>Add User</span>
+                </button>
+
+                <div class="form-section">
+                    <h3>All Users</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Email</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr><td colspan="6" style="text-align: center; color: #94A3B8;">Loading users...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Classes Section -->
+            <section id="classes" class="section">
+                <button class="btn-primary" onclick="openAddClassModal()" style="margin-bottom: 1.5rem;">
+                    <i class="ri-add-line"></i>
+                    <span>Add Class</span>
+                </button>
+
+                <div class="form-section">
+                    <h3>All Classes</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Course</th>
+                                    <th>Semester</th>
+                                    <th>Faculty</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classesTableBody">
+                                <tr><td colspan="6" style="text-align: center; color: #94A3B8;">Loading classes...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Events Section -->
+            <section id="events" class="section">
+                <button class="btn-primary" onclick="openAddEventModal()" style="margin-bottom: 1.5rem;">
+                    <i class="ri-add-line"></i>
+                    <span>Create Event</span>
+                </button>
+
+                <div class="form-section">
+                    <h3>All Events</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Date & Time</th>
+                                    <th>Location</th>
+                                    <th>Registrations</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsTableBody">
+                                <tr><td colspan="6" style="text-align: center; color: #94A3B8;">Loading events...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Attendance Section -->
+            <section id="attendance" class="section">
+                <div class="form-section">
+                    <h3>Attendance Filters</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Class</label>
+                            <select class="form-control" id="filterClass">
+                                <option value="">All Classes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="filterStartDate">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="filterEndDate">
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="generateAttendanceReport()" style="margin-top: 1rem;">
+                        <i class="ri-search-line"></i>
+                        <span>Generate Report</span>
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3>Attendance Records</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Class</th>
+                                    <th>Date & Time</th>
+                                    <th>Status</th>
+                                    <th>Location Valid</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody">
+                                <tr><td colspan="5" style="text-align: center; color: #94A3B8;">Click 'Generate Report' to view attendance</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Logs Section -->
+            <section id="logs" class="section">
+                <div class="form-section">
+                    <h3>Admin Activity Logs</h3>
+                    <div class="admin-table-container">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Admin</th>
+                                    <th>Action</th>
+                                    <th>Target Type</th>
+                                    <th>Target ID</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allLogsBody">
+                                <tr><td colspan="5" style="text-align: center; color: #94A3B8;">No logs available</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings" class="section">
+                <div class="form-section">
+                    <h3>System Settings</h3>
+                    <div class="form-group">
+                        <label class="form-label">Geofencing Radius (meters)</label>
+                        <input type="number" class="form-control" id="geoRadius" value="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">QR Refresh Rate (seconds)</label>
+                        <input type="number" class="form-control" id="qrRefreshRate" value="30">
+                    </div>
+                    <button class="btn-primary" onclick="saveSettings()">
+                        <i class="ri-save-line"></i>
+                        <span>Save Settings</span>
+                    </button>
+                </div>
+
+                <div class="form-section">
+                    <h3>Data Management</h3>
+                    <button class="btn-secondary" onclick="exportData()" style="display: block; width: 100%; margin-bottom: 1rem;">
+                        <i class="ri-download-line"></i>
+                        <span>Export All Data</span>
+                    </button>
+                    <button class="btn-danger" onclick="resetSystem()" style="display: block; width: 100%;">
+                        <i class="ri-alert-line"></i>
+                        <span>Reset System (Dangerous)</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New User</h2>
+                <button class="modal-close" onclick="closeAddUserModal()">&times;</button>
+            </div>
+            <form onsubmit="submitAddUser(event)">
+                <div class="form-group">
+                    <label class="form-label">User ID</label>
+                    <input type="text" class="form-control" id="newUserId" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-control" id="newUserName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="newUserEmail" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select class="form-control" id="newUserRole" required>
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="newUserPassword" required>
+                </div>
+                <div class="form-group" id="adminLevelGroup" style="display: none;">
+                    <label class="form-label">Admin Level</label>
+                    <select class="form-control" id="newUserAdminLevel">
+                        <option value="moderator">Moderator</option>
+                        <option value="admin">Admin</option>
+                        <option value="super-admin">Super Admin</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-add-line"></i>
+                        <span>Add User</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeAddUserModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Class Modal -->
+    <div id="addClassModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Class</h2>
+                <button class="modal-close" onclick="closeAddClassModal()">&times;</button>
+            </div>
+            <form onsubmit="submitAddClass(event)">
+                <div class="form-group">
+                    <label class="form-label">Class ID</label>
+                    <input type="text" class="form-control" id="newClassId" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Class Name</label>
+                    <input type="text" class="form-control" id="newClassName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Course</label>
+                    <input type="text" class="form-control" id="newClassCourse" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    <input type="text" class="form-control" id="newClassSemester" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Faculty</label>
+                    <select class="form-control" id="newClassFaculty" required>
+                        <!-- Will be populated by JS -->
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-add-line"></i>
+                        <span>Add Class</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeAddClassModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Event Modal -->
+    <div id="addEventModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Event</h2>
+                <button class="modal-close" onclick="closeAddEventModal()">&times;</button>
+            </div>
+            <form onsubmit="submitAddEvent(event)">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" class="form-control" id="newEventTitle" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select class="form-control" id="newEventType" required>
+                        <option value="lecture">Lecture</option>
+                        <option value="seminar">Seminar</option>
+                        <option value="exam">Exam</option>
+                        <option value="holiday">Holiday</option>
+                        <option value="special-event">Special Event</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" class="form-control" id="newEventDate" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input type="time" class="form-control" id="newEventTime" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" class="form-control" id="newEventLocation">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" id="newEventDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Capacity</label>
+                    <input type="number" class="form-control" id="newEventCapacity" placeholder="Leave empty for unlimited">
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-add-line"></i>
+                        <span>Create Event</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeAddEventModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit User</h2>
+                <button class="modal-close" onclick="closeEditUserModal()">&times;</button>
+            </div>
+            <form onsubmit="submitEditUser(event)">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-control" id="editUserName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="editUserEmail" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select class="form-control" id="editUserRole" required onchange="toggleEditAdminLevel()">
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group" id="editAdminLevelGroup" style="display: none;">
+                    <label class="form-label">Admin Level</label>
+                    <select class="form-control" id="editUserAdminLevel">
+                        <option value="moderator">Moderator</option>
+                        <option value="admin">Admin</option>
+                        <option value="super-admin">Super Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-control" id="editUserStatus" required>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-save-line"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeEditUserModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Class Modal -->
+    <div id="editClassModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Class</h2>
+                <button class="modal-close" onclick="closeEditClassModal()">&times;</button>
+            </div>
+            <form onsubmit="submitEditClass(event)">
+                <input type="hidden" id="editClassId">
+                <div class="form-group">
+                    <label class="form-label">Class Name</label>
+                    <input type="text" class="form-control" id="editClassName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Course</label>
+                    <input type="text" class="form-control" id="editClassCourse" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    <input type="text" class="form-control" id="editClassSemester" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Faculty</label>
+                    <select class="form-control" id="editClassFaculty" required>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-save-line"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeEditClassModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Event Modal -->
+    <div id="editEventModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Event</h2>
+                <button class="modal-close" onclick="closeEditEventModal()">&times;</button>
+            </div>
+            <form onsubmit="submitEditEvent(event)">
+                <input type="hidden" id="editEventId">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" class="form-control" id="editEventTitle" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select class="form-control" id="editEventType" required>
+                        <option value="lecture">Lecture</option>
+                        <option value="seminar">Seminar</option>
+                        <option value="exam">Exam</option>
+                        <option value="holiday">Holiday</option>
+                        <option value="special-event">Special Event</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" class="form-control" id="editEventDate" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input type="time" class="form-control" id="editEventTime" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" class="form-control" id="editEventLocation">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" id="editEventDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Capacity</label>
+                    <input type="number" class="form-control" id="editEventCapacity" placeholder="Leave empty for unlimited">
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary">
+                        <i class="ri-save-line"></i>
+                        <span>Save Changes</span>
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="closeEditEventModal()" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/mock-db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/permission-service.js"></script>
+    <script src="js/admin-service.js"></script>
+    <script src="js/events-service.js"></script>
+    <script>
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is admin
+            const user = Auth.getCurrentUser();
+            if (!user || user.role !== 'admin') {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Set user info in sidebar
+            document.getElementById('adminName').textContent = user.name;
+            document.getElementById('adminLevel').textContent = user.adminLevel || 'admin';
+            document.getElementById('userInitial').textContent = user.name.charAt(0).toUpperCase();
+
+            // Show settings only for super-admin
+            if (user.adminLevel === 'super-admin') {
+                document.getElementById('settingsBtn').style.display = 'flex';
+            }
+
+            // Load initial data
+            loadDashboard();
+            loadUsers();
+            loadClasses();
+            loadEvents();
+            loadLogs();
+            loadClassesList();
+            loadFacultyList();
+
+            // Setup navigation
+            setupNavigation();
+
+            // Setup role selector
+            document.getElementById('newUserRole').addEventListener('change', function() {
+                const adminLevelGroup = document.getElementById('adminLevelGroup');
+                if (this.value === 'admin') {
+                    adminLevelGroup.style.display = 'block';
+                } else {
+                    adminLevelGroup.style.display = 'none';
+                }
+            });
+        });
+
+        // Navigation Setup
+        function setupNavigation() {
+            const navItems = document.querySelectorAll('.admin-nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const section = this.dataset.section;
+                    showSection(section);
+
+                    // Update active nav item
+                    navItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Update header title
+                    const titleMap = {
+                        dashboard: 'Dashboard',
+                        users: 'User Management',
+                        classes: 'Class Management',
+                        events: 'Event Management',
+                        attendance: 'Attendance Reports',
+                        logs: 'Admin Logs',
+                        settings: 'System Settings',
+                        notifications: 'Notifications'
+                    };
+                    document.getElementById('sectionTitle').textContent = titleMap[section] || 'Dashboard';
+                });
+            });
+        }
+
+        function showSection(sectionId) {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => section.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        // Dashboard
+        function loadDashboard() {
+            const stats = AdminService.getDashboardStats();
+            const html = `
+                <div class="stat-card">
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value">${stats.totalUsers}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Students</div>
+                    <div class="stat-card-value">${stats.totalStudents}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Faculty</div>
+                    <div class="stat-card-value">${stats.totalFaculty}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Classes</div>
+                    <div class="stat-card-value">${stats.totalClasses}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Today's Attendance</div>
+                    <div class="stat-card-value">${stats.todayAttendance}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Events</div>
+                    <div class="stat-card-value">${stats.totalEvents}</div>
+                </div>
+            `;
+            document.getElementById('statsGrid').innerHTML = html;
+
+            // Load recent logs
+            const logs = AdminService.getAdminLogs(5);
+            let logsHtml = logs.map(log => `
+                <tr>
+                    <td>${log.adminId}</td>
+                    <td>${log.action}</td>
+                    <td>${log.targetType}</td>
+                    <td>${log.targetId}</td>
+                </tr>
+            `).join('');
+            if (logsHtml === '') logsHtml = '<tr><td colspan="4" style="text-align: center; color: #94A3B8;">No activities yet</td></tr>';
+            document.getElementById('recentLogsBody').innerHTML = logsHtml;
+        }
+
+        // Users Management
+        function loadUsers() {
+            const users = AdminService.getUsers();
+            let html = '';
+            if (users.length === 0) {
+                html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No users found</td></tr>';
+            } else {
+                html = users.map(user => `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.name}</td>
+                        <td><span style="background: rgba(59, 130, 246, 0.2); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.85rem;">${user.role}</span></td>
+                        <td>${user.email || 'N/A'}</td>
+                        <td><span style="color: ${user.status === 'active' ? '#10B981' : '#EF4444'};">${user.status}</span></td>
+                        <td>
+                            <button class="btn-secondary" onclick="editUser('${user.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Edit</button>
+                            ${user.status === 'active' ? 
+                                `<button class="btn-danger" onclick="suspendUser('${user.id}')">Suspend</button>` :
+                                `<button class="btn-secondary" onclick="activateUser('${user.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Activate</button>`
+                            }
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('usersTableBody').innerHTML = html;
+        }
+
+        // Classes Management
+        function loadClasses() {
+            const classes = AdminService.getClasses();
+            let html = '';
+            if (classes.length === 0) {
+                html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No classes found</td></tr>';
+            } else {
+                html = classes.map(cls => {
+                    const faculty = MockDB.getUserById(cls.facultyId);
+                    return `
+                        <tr>
+                            <td>${cls.id}</td>
+                            <td>${cls.name}</td>
+                            <td>${cls.course}</td>
+                            <td>${cls.semester}</td>
+                            <td>${faculty ? faculty.name : 'N/A'}</td>
+                            <td>
+                                <button class="btn-secondary" onclick="editClass('${cls.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Edit</button>
+                                <button class="btn-danger" onclick="deleteClass('${cls.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            document.getElementById('classesTableBody').innerHTML = html;
+        }
+
+        // Events Management
+        function loadEvents() {
+            const events = EventsService.getEvents();
+            let html = '';
+            if (events.length === 0) {
+                html = '<tr><td colspan="6" style="text-align: center; color: #94A3B8;">No events found</td></tr>';
+            } else {
+                html = events.map(event => `
+                    <tr>
+                        <td>${event.title}</td>
+                        <td><span style="background: rgba(59, 130, 246, 0.2); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.85rem;">${event.type}</span></td>
+                        <td>${event.date} ${event.time}</td>
+                        <td>${event.location || 'N/A'}</td>
+                        <td>${event.registrations ? event.registrations.length : 0}${event.capacity ? '/' + event.capacity : ''}</td>
+                        <td>
+                            <button class="btn-secondary" onclick="editEvent('${event.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Edit</button>
+                            <button class="btn-danger" onclick="deleteEvent('${event.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('eventsTableBody').innerHTML = html;
+        }
+
+        // Logs
+        function loadLogs() {
+            const logs = AdminService.getAdminLogs();
+            let html = '';
+            if (logs.length === 0) {
+                html = '<tr><td colspan="5" style="text-align: center; color: #94A3B8;">No logs available</td></tr>';
+            } else {
+                html = logs.map(log => {
+                    const date = new Date(log.timestamp);
+                    return `
+                        <tr>
+                            <td>${log.adminId}</td>
+                            <td>${log.action}</td>
+                            <td>${log.targetType}</td>
+                            <td>${log.targetId}</td>
+                            <td>${date.toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            document.getElementById('allLogsBody').innerHTML = html;
+        }
+
+        function loadClassesList() {
+            const classes = AdminService.getClasses();
+            const select = document.getElementById('filterClass');
+            select.innerHTML = '<option value="">All Classes</option>' + 
+                classes.map(cls => `<option value="${cls.id}">${cls.name}</option>`).join('');
+        }
+
+        function loadFacultyList() {
+            const faculty = AdminService.getUsersByRole('faculty');
+            const select = document.getElementById('newClassFaculty');
+            select.innerHTML = faculty.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        }
+
+        // Modal Functions
+        function openAddUserModal() {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'users', 'create')) {
+                alert('You do not have permission to create users');
+                return;
+            }
+            document.getElementById('addUserModal').classList.add('show');
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('show');
+            document.getElementById('addUserModal').querySelector('form').reset();
+        }
+
+        function submitAddUser(event) {
+            event.preventDefault();
+            const user = {
+                id: document.getElementById('newUserId').value,
+                name: document.getElementById('newUserName').value,
+                email: document.getElementById('newUserEmail').value,
+                role: document.getElementById('newUserRole').value,
+                password: document.getElementById('newUserPassword').value,
+                status: 'active'
+            };
+
+            if (user.role === 'admin') {
+                user.adminLevel = document.getElementById('newUserAdminLevel').value;
+            }
+
+            const result = AdminService.createUser(user);
+            if (result.success) {
+                alert('User created successfully!');
+                closeAddUserModal();
+                loadUsers();
+                loadFacultyList();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function openAddClassModal() {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'classes', 'create')) {
+                alert('You do not have permission to create classes');
+                return;
+            }
+            document.getElementById('addClassModal').classList.add('show');
+        }
+
+        function closeAddClassModal() {
+            document.getElementById('addClassModal').classList.remove('show');
+            document.getElementById('addClassModal').querySelector('form').reset();
+        }
+
+        function submitAddClass(event) {
+            event.preventDefault();
+            const classData = {
+                id: document.getElementById('newClassId').value,
+                name: document.getElementById('newClassName').value,
+                course: document.getElementById('newClassCourse').value,
+                semester: document.getElementById('newClassSemester').value,
+                section: 'A',
+                facultyId: document.getElementById('newClassFaculty').value,
+                lat: 37.7749,
+                lng: -122.4194
+            };
+
+            const result = AdminService.createClass(classData);
+            if (result.success) {
+                alert('Class created successfully!');
+                closeAddClassModal();
+                loadClasses();
+                loadClassesList();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function openAddEventModal() {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'events', 'create')) {
+                alert('You do not have permission to create events');
+                return;
+            }
+            document.getElementById('addEventModal').classList.add('show');
+        }
+
+        function closeAddEventModal() {
+            document.getElementById('addEventModal').classList.remove('show');
+            document.getElementById('addEventModal').querySelector('form').reset();
+        }
+
+        function submitAddEvent(event) {
+            event.preventDefault();
+            const eventData = {
+                title: document.getElementById('newEventTitle').value,
+                type: document.getElementById('newEventType').value,
+                date: document.getElementById('newEventDate').value,
+                time: document.getElementById('newEventTime').value,
+                location: document.getElementById('newEventLocation').value || '',
+                description: document.getElementById('newEventDescription').value || '',
+                capacity: document.getElementById('newEventCapacity').value ? parseInt(document.getElementById('newEventCapacity').value) : null,
+                registrations: []
+            };
+
+            const result = AdminService.createEvent(eventData);
+            if (result.success) {
+                alert('Event created successfully!');
+                closeAddEventModal();
+                loadEvents();
+                loadDashboard();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        // Attendance Report
+        function generateAttendanceReport() {
+            const classId = document.getElementById('filterClass').value;
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+
+            const filters = {};
+            if (classId) filters.classId = classId;
+            if (startDate) filters.startDate = startDate;
+            if (endDate) filters.endDate = endDate;
+
+            const report = AdminService.getAttendanceReport(filters);
+            let html = '';
+            if (report.data.length === 0) {
+                html = '<tr><td colspan="5" style="text-align: center; color: #94A3B8;">No attendance records found</td></tr>';
+            } else {
+                html = report.data.map(record => {
+                    const date = new Date(record.timestamp);
+                    return `
+                        <tr>
+                            <td>${record.studentId}</td>
+                            <td>${record.classId}</td>
+                            <td>${date.toLocaleString()}</td>
+                            <td>${record.status || 'Present'}</td>
+                            <td>${record.locationValid !== false ? '✓' : '✗'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            document.getElementById('attendanceTableBody').innerHTML = html;
+        }
+
+        // Edit User
+        function editUser(userId) {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'users', 'update')) {
+                alert('You do not have permission to edit users');
+                return;
+            }
+            const user = MockDB.getUserById(userId);
+            if (!user) { alert('User not found'); return; }
+
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUserName').value = user.name;
+            document.getElementById('editUserEmail').value = user.email || '';
+            document.getElementById('editUserRole').value = user.role;
+            document.getElementById('editUserStatus').value = user.status || 'active';
+
+            const adminLevelGroup = document.getElementById('editAdminLevelGroup');
+            if (user.role === 'admin') {
+                adminLevelGroup.style.display = 'block';
+                document.getElementById('editUserAdminLevel').value = user.adminLevel || 'moderator';
+            } else {
+                adminLevelGroup.style.display = 'none';
+            }
+
+            document.getElementById('editUserModal').classList.add('show');
+        }
+
+        function toggleEditAdminLevel() {
+            const role = document.getElementById('editUserRole').value;
+            document.getElementById('editAdminLevelGroup').style.display = role === 'admin' ? 'block' : 'none';
+        }
+
+        function closeEditUserModal() {
+            document.getElementById('editUserModal').classList.remove('show');
+        }
+
+        function submitEditUser(event) {
+            event.preventDefault();
+            const userId = document.getElementById('editUserId').value;
+            const role = document.getElementById('editUserRole').value;
+            const updates = {
+                name: document.getElementById('editUserName').value,
+                email: document.getElementById('editUserEmail').value,
+                role: role,
+                status: document.getElementById('editUserStatus').value
+            };
+            if (role === 'admin') {
+                updates.adminLevel = document.getElementById('editUserAdminLevel').value;
+            } else {
+                updates.adminLevel = null;
+            }
+
+            const result = AdminService.updateUser(userId, updates);
+            if (result.success) {
+                alert('User updated successfully!');
+                closeEditUserModal();
+                loadUsers();
+                loadFacultyList();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function suspendUser(userId) {
+            if (confirm('Are you sure you want to suspend this user?')) {
+                const result = AdminService.suspendUser(userId);
+                if (result.success) {
+                    alert('User suspended successfully!');
+                    loadUsers();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            }
+        }
+
+        function activateUser(userId) {
+            const result = AdminService.activateUser(userId);
+            if (result.success) {
+                alert('User activated successfully!');
+                loadUsers();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        // Edit Class
+        function editClass(classId) {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'classes', 'update')) {
+                alert('You do not have permission to edit classes');
+                return;
+            }
+            const cls = MockDB.getClassById(classId);
+            if (!cls) { alert('Class not found'); return; }
+
+            // Populate faculty dropdown
+            const faculty = AdminService.getUsersByRole('faculty');
+            const facultySelect = document.getElementById('editClassFaculty');
+            facultySelect.innerHTML = faculty.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+
+            document.getElementById('editClassId').value = cls.id;
+            document.getElementById('editClassName').value = cls.name;
+            document.getElementById('editClassCourse').value = cls.course;
+            document.getElementById('editClassSemester').value = cls.semester;
+            facultySelect.value = cls.facultyId;
+
+            document.getElementById('editClassModal').classList.add('show');
+        }
+
+        function closeEditClassModal() {
+            document.getElementById('editClassModal').classList.remove('show');
+        }
+
+        function submitEditClass(event) {
+            event.preventDefault();
+            const classId = document.getElementById('editClassId').value;
+            const updates = {
+                name: document.getElementById('editClassName').value,
+                course: document.getElementById('editClassCourse').value,
+                semester: document.getElementById('editClassSemester').value,
+                facultyId: document.getElementById('editClassFaculty').value
+            };
+
+            const result = AdminService.updateClass(classId, updates);
+            if (result.success) {
+                alert('Class updated successfully!');
+                closeEditClassModal();
+                loadClasses();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function deleteClass(classId) {
+            if (confirm('Are you sure you want to delete this class?')) {
+                const result = AdminService.deleteClass(classId);
+                if (result.success) {
+                    alert('Class deleted successfully!');
+                    loadClasses();
+                    loadClassesList();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            }
+        }
+
+        // Edit Event
+        function editEvent(eventId) {
+            if (!PermissionService.hasPermission(Auth.getCurrentUser().adminLevel, 'events', 'update')) {
+                alert('You do not have permission to edit events');
+                return;
+            }
+            const event = MockDB.getEventById(eventId);
+            if (!event) { alert('Event not found'); return; }
+
+            document.getElementById('editEventId').value = event.id;
+            document.getElementById('editEventTitle').value = event.title;
+            document.getElementById('editEventType').value = event.type;
+            document.getElementById('editEventDate').value = event.date;
+            document.getElementById('editEventTime').value = event.time;
+            document.getElementById('editEventLocation').value = event.location || '';
+            document.getElementById('editEventDescription').value = event.description || '';
+            document.getElementById('editEventCapacity').value = event.capacity || '';
+
+            document.getElementById('editEventModal').classList.add('show');
+        }
+
+        function closeEditEventModal() {
+            document.getElementById('editEventModal').classList.remove('show');
+        }
+
+        function submitEditEvent(event) {
+            event.preventDefault();
+            const eventId = document.getElementById('editEventId').value;
+            const capacityVal = document.getElementById('editEventCapacity').value;
+            const updates = {
+                title: document.getElementById('editEventTitle').value,
+                type: document.getElementById('editEventType').value,
+                date: document.getElementById('editEventDate').value,
+                time: document.getElementById('editEventTime').value,
+                location: document.getElementById('editEventLocation').value || '',
+                description: document.getElementById('editEventDescription').value || '',
+                capacity: capacityVal ? parseInt(capacityVal) : null
+            };
+
+            const result = AdminService.updateEvent(eventId, updates);
+            if (result.success) {
+                alert('Event updated successfully!');
+                closeEditEventModal();
+                loadEvents();
+                loadDashboard();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        }
+
+        function deleteEvent(eventId) {
+            if (confirm('Are you sure you want to delete this event?')) {
+                const result = AdminService.deleteEvent(eventId);
+                if (result.success) {
+                    alert('Event deleted successfully!');
+                    loadEvents();
+                    loadDashboard();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            }
+        }
+
+        function saveSettings() {
+            const geoRadius = document.getElementById('geoRadius').value;
+            const qrRefreshRate = document.getElementById('qrRefreshRate').value;
+            localStorage.setItem('geoRadius', geoRadius);
+            localStorage.setItem('qrRefreshRate', qrRefreshRate);
+            alert('Settings saved successfully!');
+        }
+
+        function exportData() {
+            const data = {
+                users: MockDB.getUsers(),
+                classes: MockDB.getClasses(),
+                attendance: MockDB.getAttendance(),
+                events: MockDB.getEvents(),
+                logs: MockDB.getAdminLogs()
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `smarttrack-backup-${new Date().getTime()}.json`;
+            a.click();
+        }
+
+        function resetSystem() {
+            if (confirm('This will delete ALL data. Are you absolutely sure? Type "RESET" to confirm.')) {
+                const confirmation = prompt('Type RESET to confirm:');
+                if (confirmation === 'RESET') {
+                    localStorage.clear();
+                    alert('System reset complete. Redirecting to login...');
+                    window.location.href = 'index.html';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
